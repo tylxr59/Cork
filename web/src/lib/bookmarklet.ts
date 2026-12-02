@@ -231,7 +231,35 @@ async function pinToCork(origin: string) {
   const send = (picked: string[]) => {
     const hash = picked.length ? '#' + new URLSearchParams(picked.map((i) => ['image', i])) : '';
     const u = origin + '/new?' + P + hash;
-    if (!window.open(u, 'cork', 'width=920,height=820')) location.href = u;
+    const win = window.open(u, 'cork', 'width=920,height=820');
+    if (!win) {
+      location.href = u;
+      return;
+    }
+    // Sites behind bot protection (Cloudflare and the like) block Cork's server
+    // but serve their images to this browser. So the picked images are fetched
+    // here straight away (usually from the browser's cache) and handed to the
+    // Cork window, which uses them if the server can't download them. Once
+    // they're handed over, this tab can close. Images on another host that
+    // doesn't allow cross-origin reads come back as null. The window says hello
+    // when it has loaded, since anything posted earlier would be lost.
+    const blobs = picked.map(async (url) => {
+      try {
+        const res = await fetch(url, { headers: { Accept: 'image/webp,image/png,image/jpeg,image/gif' } });
+        const b = await res.blob();
+        if (res.ok && b.type.startsWith('image/')) return b;
+      } catch (err) {}
+      return null;
+    });
+    // clicking the bookmarklet again replaces the previous listener
+    const w = window as any;
+    if (w.__corkListener) removeEventListener('message', w.__corkListener);
+    w.__corkListener = (e: MessageEvent) => {
+      if (e.source !== win || e.origin !== origin || e.data?.cork != 'hello') return;
+      win.postMessage({ cork: 'ready', urls: picked }, origin);
+      picked.forEach(async (url, i) => win.postMessage({ cork: 'image', url, blob: await blobs[i] }, origin));
+    };
+    addEventListener('message', w.__corkListener);
   };
 
   document.getElementById('cork-picker')?.remove();

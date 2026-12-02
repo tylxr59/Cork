@@ -3,11 +3,12 @@
   import Globe from '@lucide/svelte/icons/globe';
   import X from '@lucide/svelte/icons/x';
   import Check from '@lucide/svelte/icons/check';
-  import { api } from '../lib/api';
+  import { api, type ApiError } from '../lib/api';
   import { domain } from '../lib/format';
   import { currencyHints, parsePrice, tidyPrice } from '../lib/currency';
   import { navigate, router } from '../lib/router.svelte';
   import { emitPin, loadBoards, myBoards, toast, toastError } from '../lib/session.svelte';
+  import { imageFromOpener, openerReady } from '../lib/opener';
   import type { Board, ScrapedPage } from '../lib/types';
   import BoardForm from '../components/BoardForm.svelte';
   import Bookmarklet from '../components/Bookmarklet.svelte';
@@ -15,6 +16,7 @@
   const LAST_BOARD = 'cork:last-board';
   const params = router.current.query;
   const popup = params.get('popup') === '1';
+  if (popup) openerReady();
 
   // image source: uploaded files, or remote image URLs
   let files = $state<{ file: File; preview: string }[]>([]);
@@ -171,6 +173,23 @@
     boardId = b.id;
   }
 
+  // The server downloads the image. If the site blocks it, the bookmarklet that
+  // opened this window can fetch it in the user's browser instead.
+  async function createFromUrl(base: () => FormData, url: string) {
+    const fd = base();
+    fd.append('image_url', url);
+    try {
+      return await api.createPin(fd);
+    } catch (err) {
+      if (!popup || (err as ApiError).status !== 400) throw err;
+      const file = await imageFromOpener(url);
+      if (!file) throw err;
+      const retry = base();
+      retry.append('image', file);
+      return await api.createPin(retry);
+    }
+  }
+
   async function save(e: SubmitEvent) {
     e.preventDefault();
     if (!hasImage || !boardId) return;
@@ -193,9 +212,7 @@
         const urls = [...imageUrls];
         for (let i = 0; i < urls.length; i++) {
           if (urls.length > 1) progress = `Saving ${i + 1} of ${urls.length}…`;
-          const fd = base();
-          fd.append('image_url', urls[i]);
-          emitPin({ type: 'created', pin: await api.createPin(fd) });
+          emitPin({ type: 'created', pin: await createFromUrl(base, urls[i]) });
           // if a later image fails, retrying must not pin this one twice
           imageUrls = imageUrls.filter((u) => u !== urls[i]);
         }

@@ -167,6 +167,7 @@ Stop the container (or use `sqlite3 cork.db ".backup ..."`), then copy the whole
 | "registration is closed"                                     | Only the first account can sign up on its own. An admin can turn on open sign-ups or add you in **Admin**.                                |
 | "refusing to fetch a private or local network address"       | Cork blocks LAN addresses by default. Set `CORK_ALLOW_PRIVATE_FETCH=true` to allow them.                                                  |
 | A website returns no images or an error                      | Some sites block automated requests or build their pages with JavaScript. Use the bookmarklet, or save the image and upload it.   |
+| Saving from the bookmarklet fails with "403 Forbidden"       | The site blocks Cork's server. Drag **Pin to Cork** from **Settings** to your bookmarks bar again: newer versions hand the image over from your browser instead. |
 | The bookmarklet does nothing                                 | Some sites block popups or bookmarklets. Allow popups for that site; if it's still blocked, Cork opens in the same tab instead.           |
 | Signed out on every request behind a proxy                   | If you reach Cork over plain HTTP but the proxy sends `X-Forwarded-Proto: https`, the browser drops the secure cookie. Use HTTPS throughout. |
 | Forgot the only admin password                               | Stop Cork, delete `cork.db` to start over, or reset the password with `sqlite3` and a bcrypt hash.                                       |
