@@ -29,12 +29,9 @@ Cork is a private, Pinterest-style board for your own server. Save images from y
 
 ## Quick start
 
-```sh
-curl -O https://raw.githubusercontent.com/tylxr59/Cork/main/docker-compose.yml
-docker compose up -d
-```
+Open `http://your-server:8080` after starting. The first account you create becomes the admin. Standalone binaries are also attached to each [release](https://github.com/tylxr59/Cork/releases/latest).
 
-Or with plain Docker:
+### Docker
 
 ```sh
 docker run -d --name cork --restart unless-stopped \
@@ -42,14 +39,25 @@ docker run -d --name cork --restart unless-stopped \
   ghcr.io/tylxr59/cork:latest
 ```
 
-Open `http://your-server:8080`. The first account you create becomes the admin. Standalone binaries are also attached to each [release](https://github.com/tylxr59/Cork/releases/latest).
+### Docker Compose
 
-On **Unraid**, install the template from the Unraid terminal, then add **Cork** under **Docker → Add Container**:
+Uses the [`docker-compose.yml`](docker-compose.yml) in this repo:
+
+```sh
+curl -O https://raw.githubusercontent.com/tylxr59/Cork/main/docker-compose.yml
+docker compose up -d
+```
+
+### Unraid
+
+Download the template from the Unraid terminal:
 
 ```sh
 wget -O /boot/config/plugins/dockerMan/templates-user/my-Cork.xml \
   https://raw.githubusercontent.com/tylxr59/Cork/main/unraid/cork.xml
 ```
+
+Then go to **Docker → Add Container**, choose **Cork** from the **Template** dropdown, and click **Apply**.
 
 See [docs/deployment.md](docs/deployment.md) for manual Unraid setup, environment variables, reverse proxy config, and backups.
 
